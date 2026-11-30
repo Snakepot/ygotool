@@ -14,6 +14,12 @@
     <span class="brand-sub">卡牌查询 · 裁定问答 Agent</span>
   </div>
   <div class="topbar-right">
+    <div class="mode-switch" role="group" aria-label="布局模式">
+      <button class="mode-btn active" data-mode="side" title="三栏：查找 + 对话 + 参数">侧栏</button>
+      <button class="mode-btn" data-mode="browse" title="查找全屏：专注检索">查找</button>
+      <button class="mode-btn" data-mode="chat" title="对话全屏：专注问答">对话</button>
+    </div>
+    <button id="params-toggle" class="icon-btn" title="显示/隐藏参数面板">⚙</button>
     <button id="theme-btn" class="icon-btn" title="深色/浅色">🌙</button>
   </div>
 </div>
@@ -80,6 +86,7 @@
       </div>
     </div>
     <div id="messages" class="messages"></div>
+    <div id="suggest" class="suggest" hidden></div>
     <div class="input-row">
       <textarea id="question" placeholder="问点啥…（Shift+Enter 换行，Enter 发送）" rows="2"></textarea>
       <button id="send-btn">发送</button>
@@ -92,6 +99,12 @@
     <div class="params-head">
       <h2>参数</h2>
       <button id="collapse-btn" class="ghost-btn" title="折叠/展开">›</button>
+    </div>
+    <div class="sec-title">预设</div>
+    <div class="preset-row">
+      <button class="preset-btn" data-preset="save" title="max_tokens 2048、无 few-shot、上下文 6000、关思考">省 token</button>
+      <button class="preset-btn" data-preset="fast" title="max_tokens 4096、无 few-shot、关思考">快速</button>
+      <button class="preset-btn" data-preset="deep" title="max_tokens 8192、few-shot 2、开思考、上下文 16000">深思</button>
     </div>
     <div class="sec-title">推理参数</div>
     <div class="param"><label>温度 <span id="v-temp"></span>

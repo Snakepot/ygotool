@@ -428,3 +428,39 @@ details.reasoning .rbody {
   object-fit: cover; border-radius: inherit; background: var(--surface-2);
 }
 .modal-thumb { width: 72px; height: 100px; font-size: 26px; flex: 0 0 72px; }
+
+/* ===== 布局模式（侧栏 / 查找全屏 / 对话全屏）与参数开关 ===== */
+.mode-switch { display: inline-flex; gap: 2px; background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 999px; padding: 2px; }
+.mode-btn { background: transparent; color: var(--muted); border: none;
+  padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.mode-btn:hover { color: var(--text); background: var(--chip); }
+.mode-btn.active { background: var(--accent); color: #fff; }
+
+body[data-mode="browse"] #chat, body[data-mode="browse"] #params,
+body[data-mode="chat"] #browse, body[data-mode="chat"] #params { display: none; }
+body[data-mode="browse"] .layout, body[data-mode="chat"] .layout { grid-template-columns: 1fr; }
+body[data-mode="chat"] .chat-panel { max-width: 980px; width: 100%; margin: 0 auto; }
+body[data-mode="browse"] .card-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+body[data-mode="browse"] .card-item { align-items: center; }
+body[data-mode="browse"] .suggest, body[data-mode="browse"] .input-row { display: none; }
+
+/* 参数面板折叠后收掉第三列（避免空列留白） */
+.layout.params-off { grid-template-columns: 400px 1fr; }
+body[data-mode="browse"] .layout.params-off,
+body[data-mode="chat"] .layout.params-off { grid-template-columns: 1fr; }
+@media (max-width: 1280px) { .layout.params-off { grid-template-columns: 360px 1fr; } }
+@media (max-width: 960px) { .layout.params-off { grid-template-columns: 1fr; } }
+
+/* ===== 参数预设 / 示例问题 ===== */
+.preset-row { display: flex; gap: 6px; margin-bottom: 4px; }
+.preset-btn { flex: 1; background: var(--surface-2); color: var(--text);
+  border: 1px solid var(--border); padding: 5px 0; border-radius: var(--r-sm);
+  font-size: 12px; font-weight: 600; cursor: pointer; }
+.preset-btn:hover { border-color: var(--accent); color: var(--accent); }
+.suggest { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 2px; }
+.suggest-chip { background: var(--accent-soft); color: var(--accent);
+  border: 1px solid var(--accent-soft-2); border-radius: 999px;
+  padding: 4px 12px; font-size: 12px; cursor: pointer; text-align: left; }
+.suggest-chip:hover { background: var(--accent-soft-2); }

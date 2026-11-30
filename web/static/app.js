@@ -69,7 +69,64 @@ fetch("/api/params").then(r => r.json()).then(p => {
   $("backend-tag").textContent = p.backend + (p.backend === "mock" ? "(未配.env)" : "");
   $("v-index").textContent = p.has_index ? "已建" : "未建";
 });
-$("collapse-btn").onclick = () => $("params").classList.toggle("collapsed");
+$("collapse-btn").onclick = () => toggleParams();
+$("params-toggle").onclick = () => toggleParams();
+function toggleParams() {
+  const off = $("params").classList.toggle("collapsed");
+  $("layout").classList.toggle("params-off", off);
+}
+
+// 布局模式：侧栏 / 查找全屏 / 对话全屏
+function applyMode(mode) {
+  document.body.dataset.mode = mode;
+  document.querySelectorAll(".mode-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.mode === mode);
+  });
+  // 切到查找/对话模式时把参数面板自动收起，保证全屏
+  if (mode !== "side" && !$("params").classList.contains("collapsed")) {
+    $("params").classList.add("collapsed");
+    $("layout").classList.add("params-off");
+  }
+}
+document.querySelectorAll(".mode-btn").forEach(b => {
+  b.onclick = () => applyMode(b.dataset.mode);
+});
+applyMode("side");
+
+// 参数预设（省 token / 快速 / 深思）
+const PRESETS = {
+  save: { temp: 0.0, mt: 2048, fs: 0, mc: 6000, thinking: false },
+  fast: { temp: 0.0, mt: 4096, fs: 0, mc: 8000, thinking: false },
+  deep: { temp: 0.2, mt: 8192, fs: 2, mc: 16000, thinking: true },
+};
+function applyPreset(name) {
+  const p = PRESETS[name]; if (!p) return;
+  $("p-temp").value = p.temp; $("v-temp").textContent = p.temp;
+  $("p-mt").value = p.mt; $("v-mt").textContent = p.mt;
+  $("p-fs").value = p.fs; $("v-fs").textContent = p.fs;
+  $("p-mc").value = p.mc; $("v-mc").textContent = p.mc;
+  $("p-thinking").checked = p.thinking;
+  toast(`已套用预设：${{ save: "省 token", fast: "快速", deep: "深思" }[name]}`);
+}
+document.querySelectorAll(".preset-btn").forEach(b => {
+  b.onclick = () => applyPreset(b.dataset.preset);
+});
+
+// 示例问题（内容待定，先在 app.js 顶部 SUGGEST 里填）
+const SUGGEST = [];
+function renderSuggest() {
+  const el = $("suggest"); el.innerHTML = "";
+  if (!SUGGEST.length) { el.hidden = true; return; }
+  el.hidden = false;
+  SUGGEST.forEach(q => {
+    const b = document.createElement("button");
+    b.className = "suggest-chip";
+    b.textContent = q;
+    b.onclick = () => { $("question").value = q; $("question").focus(); };
+    el.appendChild(b);
+  });
+}
+renderSuggest();
 
 // ---------- 卡牌浏览（模态） ----------
 // 非阻塞提示（替代 alert：不打断操作，几秒后淡出）
