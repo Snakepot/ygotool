@@ -463,3 +463,27 @@ body[data-mode="chat"] .layout.params-off { grid-template-columns: 1fr; }
   border: 1px solid var(--accent-soft-2); border-radius: 999px;
   padding: 4px 12px; font-size: 12px; cursor: pointer; text-align: left; }
 .suggest-chip:hover { background: var(--accent-soft-2); }
+
+/* ===== Konami 式筛选面板 ===== */
+.filter-box { border: 1px solid var(--border); border-radius: var(--r-md);
+  background: var(--surface-2); padding: 8px 10px; margin-bottom: 10px; }
+.filter-box > summary { cursor: pointer; font-size: 12px; font-weight: 650;
+  color: var(--muted); padding: 2px 0; }
+.filter-box > summary::before { content: '▸'; margin-right: 6px; display: inline-block;
+  transition: transform .15s; }
+.filter-box[open] > summary::before { transform: rotate(90deg); }
+.filter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px 12px; margin: 8px 0 6px; }
+.filter-grid label { display: flex; flex-direction: column; gap: 2px;
+  font-size: 12px; color: var(--muted); }
+.filter-grid label.wide { grid-column: 1 / -1; }
+.filter-grid select, .filter-grid input[type=number], .filter-grid input[type=text],
+.filter-grid input:not([type]) { padding: 4px 8px; font-size: 12px; }
+.filter-grid label input[type=number] { width: 100%; }
+.filter-subs { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 2px 0 6px; }
+.filter-subs label { display: inline-flex; align-items: center; gap: 4px;
+  font-size: 12px; color: var(--text); }
+.filter-actions { display: flex; align-items: center; gap: 8px; margin: 6px 0 4px; }
+.filter-actions button { padding: 5px 16px; }
+#filter-list { margin-top: 4px; }
+body[data-mode="browse"] .filter-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }

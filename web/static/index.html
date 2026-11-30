@@ -27,6 +27,82 @@
   <!-- 左：卡牌浏览 -->
   <section class="panel" id="browse">
     <h2>卡牌浏览</h2>
+    <details class="filter-box" id="filter-box">
+      <summary>筛选检索（Konami 式）</summary>
+      <div class="filter-grid">
+        <label>卡框 <select id="f-kind">
+          <option value="">全部</option><option>怪兽</option><option>魔法</option><option>陷阱</option>
+        </select></label>
+        <label>属性 <select id="f-attr">
+          <option value="">任意</option><option>光</option><option>暗</option><option>地</option>
+          <option>水</option><option>炎</option><option>风</option><option>神</option>
+        </select></label>
+        <label>种族 <select id="f-race">
+          <option value="">任意</option>
+          <option>龙</option><option>魔法师</option><option>战士</option><option>天使</option>
+          <option>恶魔</option><option>不死</option><option>机械</option><option>爬虫类</option>
+          <option>鸟兽</option><option>兽</option><option>兽战士</option><option>恐龙</option>
+          <option>鱼</option><option>海龙</option><option>植物</option><option>昆虫</option>
+          <option>岩石</option><option>雷</option><option>水</option><option>炎</option>
+          <option>念动力</option><option>电子界</option><option>幻神兽</option><option>创造神</option>
+          <option>幻想魔</option>
+        </select></label>
+        <label>等级/阶级 <select id="f-level">
+          <option value="">任意</option>
+          <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+          <option>6</option><option>7</option><option>8</option><option>9</option><option>10</option>
+          <option>11</option><option>12</option>
+        </select></label>
+        <label>Link <select id="f-link">
+          <option value="">任意</option>
+          <option>1</option><option>2</option><option>3</option><option>4</option>
+          <option>5</option><option>6</option><option>7</option><option>8</option>
+        </select></label>
+        <label>魔法种类 <select id="f-magic">
+          <option value="">任意</option><option>通常</option><option>装备</option><option>速攻</option>
+          <option>仪式</option><option>永续</option><option>场地</option>
+        </select></label>
+        <label>陷阱种类 <select id="f-trap">
+          <option value="">任意</option><option>通常</option><option>永续</option><option>反击</option>
+        </select></label>
+        <label>禁限 <select id="f-limit">
+          <option value="">任意</option><option value="forbidden">禁卡</option>
+          <option value="limited">限制</option><option value="semi">准限制</option>
+          <option value="none">无限制</option>
+        </select></label>
+        <label>禁限表 <select id="f-limit-lang">
+          <option value="cn">简中</option><option value="ja">日文</option><option value="en">英文</option>
+        </select></label>
+        <label>ATK <input id="f-atk-min" type="number" placeholder="min"><input id="f-atk-max" type="number" placeholder="max"></label>
+        <label>DEF <input id="f-def-min" type="number" placeholder="min"><input id="f-def-max" type="number" placeholder="max"></label>
+        <label>灵摆刻度 <input id="f-ps-min" type="number" min="0" max="13" placeholder="min"><input id="f-ps-max" type="number" min="0" max="13" placeholder="max"></label>
+        <label class="wide">卡名 <input id="f-q" placeholder="卡名关键字（可空）" autocomplete="off"></label>
+      </div>
+      <div class="sub">怪兽种类</div>
+      <div class="filter-subs">
+        <label><input type="checkbox" value="通常">通常</label>
+        <label><input type="checkbox" value="效果">效果</label>
+        <label><input type="checkbox" value="融合">融合</label>
+        <label><input type="checkbox" value="同步">同步</label>
+        <label><input type="checkbox" value="超量">超量</label>
+        <label><input type="checkbox" value="连接">连接</label>
+        <label><input type="checkbox" value="灵摆">灵摆</label>
+        <label><input type="checkbox" value="仪式">仪式</label>
+        <label><input type="checkbox" value="调整">调整</label>
+        <label><input type="checkbox" value="二重">二重</label>
+        <label><input type="checkbox" value="反转">反转</label>
+        <label><input type="checkbox" value="同盟">同盟</label>
+        <label><input type="checkbox" value="灵魂">灵魂</label>
+        <label><input type="checkbox" value="卡通">卡通</label>
+        <label><input type="checkbox" value="特殊召唤">特殊召唤</label>
+      </div>
+      <div class="filter-actions">
+        <button id="f-apply">筛选</button>
+        <button id="f-reset" class="ghost-btn">重置</button>
+        <span id="f-info" class="sub"></span>
+      </div>
+      <div id="filter-list" class="card-grid"></div>
+    </details>
     <div class="sec-title">按卡名</div>
     <div class="search-row">
       <input id="search-input" placeholder="按卡名搜索…" autocomplete="off">

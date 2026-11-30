@@ -226,6 +226,85 @@ def api_limits():
     return {"tables": out}
 
 
+# ---- Konami 式卡牌筛选 ----
+_FILTER_IDX: list | None = None
+
+
+def _build_filter_index() -> list:
+    """全量解码一次（属性/种族/类型/等级/Link/灵摆刻度），进程级缓存。"""
+    global _FILTER_IDX
+    if _FILTER_IDX is not None:
+        return _FILTER_IDX
+    idx: list = []
+    db = store.connect()
+    for r in db.execute(
+            "SELECT cid,id,cn_name,types,atk,def,level,race,attribute,type FROM cards"):
+        # 有些行字段为 NULL（如无效果数据），统一补 0 再解码
+        d = decode_card({"type": int(r["type"] or 0), "level": int(r["level"] or 0),
+                         "attribute": int(r["attribute"] or 0), "race": int(r["race"] or 0),
+                         "atk": int(r["atk"] or 0), "def": int(r["def"] or 0)})
+        ty = d.get("type") or []
+        lv = d.get("level") or {}
+        first = (r["types"] or "").splitlines()
+        if "怪兽" in ty:
+            kind = "怪兽"
+        elif "魔法" in ty:
+            kind = "魔法"
+        elif "陷阱" in ty:
+            kind = "陷阱"
+        else:
+            kind = ""
+        idx.append({
+            "id": r["id"], "cid": r["cid"], "name": r["cn_name"],
+            "types": first[0] if first else "",
+            "kind": kind,
+            "sub": set(ty),
+            "attr": next(iter(d.get("attribute") or []), ""),
+            "race": next(iter(d.get("race") or []), ""),
+            "level": lv.get("level"),
+            "link": lv.get("link"),
+            "lscale": lv.get("lscale"), "rscale": lv.get("rscale"),
+            "atk": r["atk"], "def": r["def"],
+        })
+    _FILTER_IDX = idx
+    return idx
+
+
+@app.get("/api/filter")
+def api_filter(
+    kind: str = "", subtype: str = "", magic_type: str = "", trap_type: str = "",
+    attribute: str = "", race: str = "", level: int | None = None,
+    link: int | None = None, atk_min: int | None = None, atk_max: int | None = None,
+    def_min: int | None = None, def_max: int | None = None,
+    pscale_min: int | None = None, pscale_max: int | None = None,
+    limit: str = "", limit_lang: str = "cn", q: str = "", limit_n: int = 200,
+):
+    """Konami 式筛选：卡框 / 怪兽种类 / 魔陷种类 / 属性 / 种族 / 等级 / Link / 攻守 / 灵摆刻度 / 禁限 / 卡名。"""
+    from web.filtering import apply_filter
+    rows = _build_filter_index()
+    if limit in ("forbidden", "limited", "semi", "none"):
+        lim = _lim_rt._limits().get(limit_lang) or {}
+        forbidden = lim.get("forbidden") or set()
+        limited = lim.get("limited") or set()
+        semi = lim.get("semi_limited") or set()
+        for c in rows:  # 每请求补 status（语言可切换）
+            cid = c["cid"]
+            c["status"] = ("forbidden" if cid in forbidden else
+                           "limited" if cid in limited else
+                           "semi" if cid in semi else "none")
+    cards, total = apply_filter(
+        rows, kind=kind, subtype=subtype, magic_type=magic_type,
+        trap_type=trap_type, attribute=attribute, race=race, level=level,
+        link=link, atk_min=atk_min, atk_max=atk_max, def_min=def_min,
+        def_max=def_max, pscale_min=pscale_min, pscale_max=pscale_max,
+        limit=limit if limit in ("forbidden", "limited", "semi", "none") else "",
+        q=q, limit_n=limit_n)
+    return {"count": total,
+            "cards": [{"id": c["id"], "cid": c["cid"], "cn_name": c["name"],
+                       "types": c["types"], "atk": c["atk"], "def": c["def"],
+                       "level": c["level"], "link": c["link"]} for c in cards]}
+
+
 @app.post("/api/chat")
 async def api_chat(req: ChatRequest):
     agent = _make_agent()

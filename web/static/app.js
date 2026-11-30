@@ -82,6 +82,9 @@ function applyMode(mode) {
   document.querySelectorAll(".mode-btn").forEach(b => {
     b.classList.toggle("active", b.dataset.mode === mode);
   });
+  // 查找全屏时默认展开筛选面板；其它模式收起
+  const fb = $("filter-box");
+  if (fb) fb.open = mode === "browse";
   // 切到查找/对话模式时把参数面板自动收起，保证全屏
   if (mode !== "side" && !$("params").classList.contains("collapsed")) {
     $("params").classList.add("collapsed");
@@ -297,6 +300,51 @@ $("lim-lang").onchange = renderLimits;
 $("lim-filter").oninput = () => { if (limData) renderLimits(); };
 $("lim-load").onclick = () => loadLimits(true);
 loadLimits();
+
+// ---------- Konami 式筛选（卡框/种类/属性/种族/等级/Link/攻守/灵摆/禁限） ----------
+function numOrNull(id) {
+  const v = $(id).value.trim();
+  return v === "" ? null : parseInt(v, 10);
+}
+function collectFilter() {
+  const subs = [...document.querySelectorAll(".filter-subs input:checked")].map(x => x.value).join(",");
+  return {
+    kind: $("f-kind").value, subtype: subs,
+    magic_type: $("f-magic").value, trap_type: $("f-trap").value,
+    attribute: $("f-attr").value, race: $("f-race").value,
+    level: numOrNull("f-level"), link: numOrNull("f-link"),
+    atk_min: numOrNull("f-atk-min"), atk_max: numOrNull("f-atk-max"),
+    def_min: numOrNull("f-def-min"), def_max: numOrNull("f-def-max"),
+    pscale_min: numOrNull("f-ps-min"), pscale_max: numOrNull("f-ps-max"),
+    limit: $("f-limit").value, limit_lang: $("f-limit-lang").value,
+    q: $("f-q").value.trim(),
+  };
+}
+async function applyFilter() {
+  const el = $("filter-list"); showSkeleton(el, 5);
+  const p = new URLSearchParams();
+  Object.entries(collectFilter()).forEach(([k, v]) => {
+    if (v !== null && v !== "") p.set(k, v);
+  });
+  try {
+    const d = await (await fetch(`/api/filter?${p}`)).json();
+    el.innerHTML = "";
+    $("f-info").textContent = `命中 ${d.count} 张` +
+      (d.count > d.cards.length ? `（显示前 ${d.cards.length}）` : "");
+    d.cards.forEach(c => renderCardItem(el, c));
+    if (!d.cards.length) emptyState(el, "没有匹配的卡，放宽条件试试");
+  } catch (e) { emptyState(el, "筛选失败（网络异常？）"); }
+}
+$("f-apply").onclick = applyFilter;
+$("f-reset").onclick = () => {
+  document.querySelectorAll(".filter-box select").forEach(s => s.value = "");
+  document.querySelectorAll(".filter-box input[type=checkbox]").forEach(b => b.checked = false);
+  document.querySelectorAll(".filter-box input[type=number]").forEach(i => i.value = "");
+  $("f-q").value = "";
+  $("filter-list").innerHTML = "";
+  $("f-info").textContent = "";
+};
+$("f-q").addEventListener("keydown", e => { if (e.key === "Enter") applyFilter(); });
 
 // 答案里卡牌#id 可点（事件委托）
 $("messages").addEventListener("click", e => {
