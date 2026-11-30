@@ -28,7 +28,7 @@
   <section class="panel" id="browse">
     <h2>卡牌浏览</h2>
     <details class="filter-box" id="filter-box">
-      <summary>筛选检索（Konami 式）</summary>
+      <summary>条件筛选</summary>
       <div class="filter-grid">
         <label>卡框 <select id="f-kind">
           <option value="">全部</option><option>怪兽</option><option>魔法</option><option>陷阱</option>
@@ -78,7 +78,16 @@
         <label>灵摆刻度 <input id="f-ps-min" type="number" min="0" max="13" placeholder="min"><input id="f-ps-max" type="number" min="0" max="13" placeholder="max"></label>
         <label class="wide">卡名 <input id="f-q" placeholder="卡名关键字（可空）" autocomplete="off"></label>
       </div>
-      <div class="sub">怪兽种类</div>
+      <div class="sub" style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <span>怪兽种类</span>
+        <label style="font-size:12px;color:var(--muted);display:inline-flex;gap:6px;align-items:center">
+          多选逻辑
+          <select id="f-submode" style="padding:2px 6px;font-size:12px">
+            <option value="or">任选 (OR)</option>
+            <option value="and">全选 (AND)</option>
+          </select>
+        </label>
+      </div>
       <div class="filter-subs">
         <label><input type="checkbox" value="通常">通常</label>
         <label><input type="checkbox" value="效果">效果</label>

@@ -1,8 +1,10 @@
-"""卡牌筛选（Konami 式检索）——纯函数，便于离线测试。
+"""卡牌条件筛选（纯函数，便于离线测试）。
 
 字段口径：
 - kind: 怪兽/魔法/陷阱（卡框）
 - subtype: 怪兽种类（通常/效果/融合/同步/超量/连接/灵摆/仪式/调整/二重/反转/同盟/灵魂/卡通/特殊召唤）
+  ——只作用于怪兽；「仪式」不会把仪式魔法算进来
+- subtype_mode: or（任选，默认）/ and（全选）
 - magic_type: 魔法种类（通常/装备/速攻/仪式/永续/场地）
 - trap_type: 陷阱种类（通常/永续/反击）
 - attribute/race: 属性/种族
@@ -21,6 +23,7 @@ def _scales(c: dict) -> list[int]:
 
 
 def apply_filter(rows: list[dict], *, kind: str = "", subtype: str = "",
+                 subtype_mode: str = "or",
                  magic_type: str = "", trap_type: str = "",
                  attribute: str = "", race: str = "",
                  level: int | None = None, link: int | None = None,
@@ -34,8 +37,16 @@ def apply_filter(rows: list[dict], *, kind: str = "", subtype: str = "",
     for c in rows:
         if kind and c.get("kind") != kind:
             continue
-        if subs and not any(s in (c.get("sub") or ()) for s in subs):
-            continue
+        if subs:
+            # 怪兽种类只作用于怪兽（「仪式」不能被仪式魔法命中）
+            if c.get("kind") != "怪兽":
+                continue
+            card_sub = c.get("sub") or ()
+            if subtype_mode == "and":
+                if not all(s in card_sub for s in subs):
+                    continue
+            elif not any(s in card_sub for s in subs):
+                continue
         if magic_type:
             if c.get("kind") != "魔法" or magic_type not in (c.get("sub") or ()):
                 continue

@@ -272,14 +272,15 @@ def _build_filter_index() -> list:
 
 @app.get("/api/filter")
 def api_filter(
-    kind: str = "", subtype: str = "", magic_type: str = "", trap_type: str = "",
+    kind: str = "", subtype: str = "", subtype_mode: str = "or",
+    magic_type: str = "", trap_type: str = "",
     attribute: str = "", race: str = "", level: int | None = None,
     link: int | None = None, atk_min: int | None = None, atk_max: int | None = None,
     def_min: int | None = None, def_max: int | None = None,
     pscale_min: int | None = None, pscale_max: int | None = None,
     limit: str = "", limit_lang: str = "cn", q: str = "", limit_n: int = 200,
 ):
-    """Konami 式筛选：卡框 / 怪兽种类 / 魔陷种类 / 属性 / 种族 / 等级 / Link / 攻守 / 灵摆刻度 / 禁限 / 卡名。"""
+    """条件筛选：卡框 / 怪兽种类(AND/OR) / 魔陷种类 / 属性 / 种族 / 等级 / Link / 攻守 / 灵摆刻度 / 禁限 / 卡名。"""
     from web.filtering import apply_filter
     rows = _build_filter_index()
     if limit in ("forbidden", "limited", "semi", "none"):
@@ -293,7 +294,8 @@ def api_filter(
                            "limited" if cid in limited else
                            "semi" if cid in semi else "none")
     cards, total = apply_filter(
-        rows, kind=kind, subtype=subtype, magic_type=magic_type,
+        rows, kind=kind, subtype=subtype, subtype_mode=subtype_mode,
+        magic_type=magic_type,
         trap_type=trap_type, attribute=attribute, race=race, level=level,
         link=link, atk_min=atk_min, atk_max=atk_max, def_min=def_min,
         def_max=def_max, pscale_min=pscale_min, pscale_max=pscale_max,

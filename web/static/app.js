@@ -309,7 +309,7 @@ function numOrNull(id) {
 function collectFilter() {
   const subs = [...document.querySelectorAll(".filter-subs input:checked")].map(x => x.value).join(",");
   return {
-    kind: $("f-kind").value, subtype: subs,
+    kind: $("f-kind").value, subtype: subs, subtype_mode: $("f-submode").value,
     magic_type: $("f-magic").value, trap_type: $("f-trap").value,
     attribute: $("f-attr").value, race: $("f-race").value,
     level: numOrNull("f-level"), link: numOrNull("f-link"),
@@ -338,6 +338,7 @@ async function applyFilter() {
 $("f-apply").onclick = applyFilter;
 $("f-reset").onclick = () => {
   document.querySelectorAll(".filter-box select").forEach(s => s.value = "");
+  $("f-submode").value = "or";
   document.querySelectorAll(".filter-box input[type=checkbox]").forEach(b => b.checked = false);
   document.querySelectorAll(".filter-box input[type=number]").forEach(i => i.value = "");
   $("f-q").value = "";
