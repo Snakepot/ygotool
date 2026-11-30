@@ -67,6 +67,7 @@ python examples/03_temperature_sweep.py     # 温度扫描
 python examples/04_token_budget.py          # 预算扫描
 python examples/05_action_ontology.py       # 动作本体 / PSCT 解析对比
 python eval/run.py                          # 评测（真模型，费 token）：正确率/引用率 → eval/result.csv
+python -m unittest discover -s tests -v     # 回归测试（离线；无需 Key/网络/数据库）
 ```
 
 > 未配置 `LLM_API_KEY` 时自动用 `mock` 后端：能看 token 成本/趋势曲线，
