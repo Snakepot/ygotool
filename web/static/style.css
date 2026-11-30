@@ -320,9 +320,8 @@ details.reasoning .rbody {
 
 /* ---------- 参数栏 ---------- */
 .params-panel { transition: none; }
-.params-panel.collapsed {
-  max-width: 0; min-width: 0; padding: 0; border: none; overflow: hidden; opacity: 0;
-}
+/* 折叠时直接移出网格流：若仍占第三列/换行，会把参数挤到第二行、右侧留空 */
+.params-panel.collapsed { display: none; }
 .params-head { display: flex; justify-content: space-between; align-items: center; }
 .param { margin: 10px 0; }
 .param label {
@@ -399,7 +398,7 @@ details.reasoning .rbody {
   .panel { max-height: 70vh; }
   .brand-sub { display: none; }
   .params-panel { max-height: 300px; }
-  .params-panel.collapsed { max-width: none; max-height: 0; padding: 0; }
+  .params-panel.collapsed { display: none; }
 }
 @media (max-width: 600px) {
   .layout { padding: 8px; gap: 8px; }
