@@ -95,23 +95,44 @@ async function showCard(id) {
       c.faqs.forEach(f => h += `<div class="faq-item"><div class="q">Q: ${esc(f.q)}</div><div class="a">A: ${esc(f.a)}</div></div>`);
     }
     $("modal-body").innerHTML = h;
+    const mthumb = $("modal-body").querySelector(".modal-thumb");
+    if (mthumb && c.id) attachCardImg(mthumb, c.id);
     $("card-modal").hidden = false;
   } catch (e) { toast("加载失败: " + e); }
 }
 $("modal-close").onclick = () => $("card-modal").hidden = true;
 document.querySelector(".modal-backdrop").onclick = () => $("card-modal").hidden = true;
 
-function renderCardItem(container, c) {
+// 卡图：CDN 用密码 id；加载失败时保留首字占位（img 自己移除）
+function attachCardImg(thumbEl, cardId) {
+  const img = document.createElement("img");
+  img.className = "card-img";
+  img.loading = "lazy";
+  img.alt = "";
+  img.src = `https://cdn.233.momobako.com/ygopro/pics/${encodeURIComponent(cardId)}.jpg`;
+  img.onerror = () => img.remove();
+  thumbEl.appendChild(img);
+}
+function cardItemEl(c) {
   const d = document.createElement("div");
   d.className = "card-item";
   const first = (c.cn_name || "?").trim().charAt(0) || "?";
-  d.innerHTML = `<span class="thumb">${esc(first)}</span>`
-    + `<span class="card-main"><span class="name">${esc(c.cn_name)}</span>`
+  const thumb = document.createElement("span");
+  thumb.className = "thumb";
+  thumb.textContent = first;
+  if (c.id) attachCardImg(thumb, c.id);
+  const main = document.createElement("span");
+  main.className = "card-main";
+  main.innerHTML = `<span class="name">${esc(c.cn_name)}</span>`
     + `<span class="sub">#${esc(String(c.id))} ${esc(c.types || "")}</span>`
-    + (c.snippet ? `<span class="snippet">${esc(c.snippet)}</span>` : "")
-    + `</span>`;
-  d.onclick = () => showCard(c.id);
-  container.appendChild(d);
+    + (c.snippet ? `<span class="snippet">${esc(c.snippet)}</span>` : "");
+  d.appendChild(thumb);
+  d.appendChild(main);
+  if (c.id) d.onclick = () => showCard(c.id);
+  return d;
+}
+function renderCardItem(container, c) {
+  container.appendChild(cardItemEl(c));
 }
 // 加载骨架 / 空态（纯前端占位，不依赖后端）
 function showSkeleton(el, rows = 6) {
@@ -209,13 +230,8 @@ function renderLimits() {
     h.innerHTML = `<b>${title}（${list.length}）</b>`;
     el.appendChild(h);
     list.forEach(c => {
-      const d = document.createElement("div"); d.className = "card-item";
-      const first = (c.name || "?").trim().charAt(0) || "?";
-      d.innerHTML = `<span class="thumb">${esc(first)}</span>`
-        + `<span class="card-main"><span class="name">${esc(c.name)}</span>`
-        + `<span class="sub">${c.id ? "#" + esc(String(c.id)) + " · " : ""}cid ${esc(String(c.cid))}</span></span>`;
-      if (c.id) d.onclick = () => showCard(c.id);
-      el.appendChild(d);
+      const item = cardItemEl({ id: c.id, cn_name: c.name, types: `cid ${c.cid}` });
+      el.appendChild(item);
     });
   }
   if (!el.children.length) emptyState(el, "该表暂无匹配");
