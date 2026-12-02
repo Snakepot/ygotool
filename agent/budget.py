@@ -218,16 +218,17 @@ class TokenBudgeter:
             for x in unit:
                 keep[x] = False
             cur = recalc()
-        # 2) 再丢最旧的工具轮（保留最近一轮）
-        tool_units = [u for k, u in tail_units if k == "tool"]
-        for unit in tool_units[:-1]:
+        # 2) 再丢 few-shot / 历史（从最旧开始）——它们是补充材料，优先于"工具证据"丢
+        #    （省 token 的裁定题里，丢工具轮会导致模型拿不到卡片原文而乱答）
+        for unit in head_units:
             if cur <= usable:
                 break
             for x in unit:
                 keep[x] = False
             cur = recalc()
-        # 3) 再丢 few-shot / 历史（从最旧开始）——优先于"最近一轮工具结果"
-        for unit in head_units:
+        # 3) 仍超：丢最旧的工具轮（保留最近一轮）
+        tool_units = [u for k, u in tail_units if k == "tool"]
+        for unit in tool_units[:-1]:
             if cur <= usable:
                 break
             for x in unit:

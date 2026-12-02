@@ -97,9 +97,11 @@ document.querySelectorAll(".mode-btn").forEach(b => {
 applyMode("side");
 
 // 参数预设（省 token / 快速 / 深思）
+// 注：裁定题常需多张卡原文 + FAQ，上下文过小会被预算裁剪掉工具证据（实测 6000 会答不全），
+// 因此省 token 也给到 10000、快速 12000。
 const PRESETS = {
-  save: { temp: 0.0, mt: 2048, fs: 0, mc: 6000, thinking: false },
-  fast: { temp: 0.0, mt: 4096, fs: 0, mc: 8000, thinking: false },
+  save: { temp: 0.0, mt: 2048, fs: 0, mc: 10000, thinking: false },
+  fast: { temp: 0.0, mt: 4096, fs: 0, mc: 12000, thinking: false },
   deep: { temp: 0.2, mt: 8192, fs: 2, mc: 16000, thinking: true },
 };
 function applyPreset(name) {

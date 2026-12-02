@@ -20,15 +20,15 @@ ygotool/
 │   └── effect_parser.py     PSCT 解析（按 ①② 分条、"才能发动"分离 cost/效果体）
 ├── rag/                      RAG：chunker(3 切分器)/embedder(TF-IDF|openai|local)/index(sqlite向量)/retriever
 ├── agent/                    llm(openai兼容+mock, stream, thinking开关)/prompts(persona+原则+few-shot)/budget(优先级裁剪)/tools(ToolRuntime)/agent(CardAgent)
-├── web/server.py            FastAPI（REST + SSE 流式 chat，心跳保活）
-├── web/static/              原生 HTML/JS/CSS（无构建）
+├── web/server.py            FastAPI（REST + SSE 流式 chat，心跳保活；/toy 给 Toy lite）
+├── web/static/              原生 HTML/JS/CSS（无构建）；toy.html/toy.js/toy.css = Toy lite（卡牌查找/动作检索/禁限）
 ├── examples/01-04           学习示例（切分/few-shot/温度/预算）
 └── cache/                    cards.zip/cards.db/idx_main.db/details 缓存
 ```
 数据流：cards.zip(MD5 增量)→sqlite cards 表→RAG 索引→CardAgent(_prepare: 工具+预算→LLM)→trace。
 
 ## 操作节奏
-- 启停服务：`.\ygotool.bat`（toggle）/ `ygotool.bat start|stop|status`；或 `python cli.py serve`。Web 在 http://127.0.0.1:8000
+- 启停服务：`.\ygotool.bat`（toggle）/ `ygotool.bat start|stop|status`；或 `python cli.py serve`。Web 在 http://127.0.0.1:8000；Toy lite 在 http://127.0.0.1:8000/toy
 - 改了 Python 代码 → **必须重启服务**才生效（无热重载）；改了 static/* → 浏览器 **Ctrl+F5** 清缓存
 - 重启前先杀旧进程：`netstat -ano | grep :8000` 取 PID → `taskkill //F //PID <pid>`
 - 刷新卡池：`python cli.py refresh`（MD5 一致则跳过）
@@ -74,7 +74,7 @@ ygotool/
 34. **禁限卡表三连 bug（limit_status 永远「无限制」）**：`ygocdb limits.json` 里 ①列表元素是**字符串**编号、②编号是 **cid**（内部编号）不是密码 id、③准限键名是 `semi_limited` 不是 `semiLimited`。原 `limit_status` 拿密码 id 直接 `in` 比对 → 恒「无限制」；概览准限恒 0。→ `client.get_limits()` 统一归一成 `{lang: {forbidden/limited/semi_limited: set[int], date}}`；`ToolRuntime._cid_of()` 用本地 cards 表把**密码 id→cid** 再比对（`limit_status` 兼容直接传 cid 的容错）；`cli limits` 同步改用归一键。验证：恶魔科学怪人/强欲之壶=禁卡（cn/ja/en）、超融合 cn/ja 准限制、朱光 ja 限制、灰流丽 ja 准限制。数据日期 cn/ja 2026-10-01、en 2026-10-19。注意数据源是**在线拉取**（运行期缓存，不落盘），网络抖动时会超时（曾 `WinError 10060`）。
 35. **精确度两个坑（C21/C33 暴露）**：① 「3星以下 / 3星以上」被子串判断当成精确限定 3 星（`m in text`）→ 通用卡混进 ★精确组（C21 判 NO 的直接原因）；→ `tools._mod_exact()` 排除 以下/以上/以内/未满/超过 后缀，`search_by_action` 与 `search_by_effect` 两处都用它。② `_labeled_snippet()` 段位标签为 `None` 时 `None + " "` 崩溃（`search_by_effect` 结构化条目没有 reason 字段）→ 改 `(lab or "")`。另：C33 原设计为"触发条件检索题"，438 张的范围与 judge 框架反复冲突（时点/主体两分类），已改为"『…攻击宣言时』是发动条件还是 cost"的判断题（稳定、且测的正是 [trigger] 识别）；翻开类检索由 C34 覆盖（已改为"翻开 vs 送墓"判断题）。
 36. **禁限状态回答与「未找到该卡」弹窗**：① 模型把「超融合」日文表答成「无限制」并**编造韩文「无限制」**——工具 `limit_status` 原本对不支持语言 `lang=ko` 静默返回「无限制」（`d={}` 落空），且提示词没限制语言范围。→ `limit_status` 校验语言（仅 cn/ja/en，日文别名 jp→ja；其它明确返回「不支持的语言」），TOOLS schema 的 `lang` 加 `enum`，REACT_RULE #14 禁止增加不存在的语言/按常识推断状态。验证：超融合 cn=准限制、ja=准限制、en=无限制；`ko` 返回不支持。② `_cid_of()` 曾 `db.close()` 关掉 **store 共享连接**（`connect()` 返回同一 `_db`）→ 之后所有 DB 操作报 "Cannot operate on a closed database"，表现为卡牌详情/搜索 500/404。→ 移除 close，复用共享连接。③ 答案里引用的是 **cid** 时 `/api/card/<cid>` 404 → 前端 `alert("未找到该卡")` 弹窗；→ `api_card` 增加 `get_by_cid` 回退，前端把 alert 换成**非阻塞 toast**（`.toast` 样式，3 秒淡出），不再打断操作。
-37. **环境/沙箱坑（本机会话反复出现）**：① workspace-write 的 `windows-acl-run` 依赖临时目录 `C:\Users\Eric\AppData\Local\Temp\dsh-*`，该目录被清掉后**所有命令都拒绝运行**（"no sandbox backend is usable…--temp is not an existing directory"）→ 需用一次完整访问重建目录；② 恢复后可能变 **ConstrainedLanguage**：`[Type]`/`New-Object`/`[System.IO.File]::WriteAllText` 全部不可用 → 写文件用 `Set-Content`（PowerShell 5.1 会写 **BOM**：Python 能执行带 BOM 的源码，但 `ast.parse` 会报 "invalid non-printable character U+FEFF"；用 `open(p,'utf-8-sig')` 读再 `open(p,'w','utf-8')` 重写去 BOM）；③ `store.connect()` 是**共享连接**，任何工具/接口里 `db.close()` 都会让后续 DB 操作报 closed database；④ 端口被占时 `taskkill` 可能 Access denied（旧进程不归当前 job 管）→ 等其自然退出或提权；⑤ 前端静态改动无需重启，Python 改动必须重启 `serve`。
+37. **环境/沙箱坑（本机会话反复出现）**：① workspace-write 的 `windows-acl-run` 依赖临时目录 `C:\Users\Eric\AppData\Local\Temp\dsh-*`，该目录被清掉后**所有命令都拒绝运行**（"no sandbox backend is usable…--temp is not an existing directory"）→ 需用一次完整访问重建目录；② 恢复后可能变 **ConstrainedLanguage**：`[Type]`/`New-Object`/`[System.IO.File]::WriteAllText` 全部不可用 → 写文件用 `Set-Content`（PowerShell 5.1 会写 **BOM**：Python 能执行带 BOM 的源码，但 `ast.parse` 会报 "invalid non-printable character U+FEFF"；用 `open(p,'utf-8-sig')` 读再 `open(p,'w','utf-8')` 重写去 BOM）；③ `store.connect()` 是**共享连接**，任何工具/接口里 `db.close()` 都会让后续 DB 操作报 closed database；④ 端口被占时 `taskkill` 可能 Access denied（旧进程不归当前 job 管）→ 等其自然退出或提权；⑤ 前端静态改动无需重启，Python 改动必须重启 `serve`；⑥ 本次会话 `write` 工具**新建文件**报 `EISDIR: illegal operation on a directory, link ...tmpdir...` → 先 `New-Item -ItemType File` 建空文件，再用 write 覆盖（编辑已有文件不受影响）。
 
 ## 扩展模式
 - **加工具**：`ToolRuntime` 加方法（返回 `(text, trace)`）→ `agent._prepare` 按意图路由调用 → `trace.tools.append(...)` →（可选）`TOOLS` JSON schema 供原生 function-calling →（可选）`web/server.py` 加 `/api/xxx` 端点 + `app.js` 调用。
@@ -96,3 +96,5 @@ ygotool/
 - 只做 AB 层（推理参数 + 上下文工程），不做 C 层权重微调（用闭源 API）。
 - 动作/原因类细分（"因效果送入墓地"）无结构化字段，靠 FAQ+原则；身份类（种族/类型/星级）位掩码精确。
 - mock 后端不支持原生 tool-calling → mock 走确定性管线兜底；真模型走 ReAct 多轮（trace 结构一致，同为 `to_event()`）。
+- **Toy lite（`/toy`）是确定性工具**（卡牌查找/动作检索/禁限速查），**不含 RAG/LLM**（用户已裁定）；AI 能力由主站 Agent 承担，靠录屏 + README 数字展示，别把 AI 模块往 Toy 里塞。
+38. **省 token 预设上下文过小导致裁定答不全（实测）**：用户用「省 token」预设（ctx 6000、few-shot 0）问「事务回滚复制三幻魔合杀①能否特召乌利亚」，第一次答「无法确认（置信度低）」——多卡裁定需要 3 张卡原文 + FAQ，6000 上下文装不下，`fit_messages` 把最旧工具轮裁掉，模型只剩片段；同一问题用「深思」（16000）答对（结论：不能，因复制效果归属「事务回滚」而非「三幻魔」卡，不满足乌利亚「用『三幻魔』卡的效果才能特殊召唤」）。→ ① 预设：省 token ctx 6000→10000、快速 8000→12000（tooltip 同步）；② `budget.fit_messages` 裁剪顺序改为 通知 → few-shot/历史 → 最旧工具轮（证据优先于补充材料）；③ 经验：多卡裁定 ctx 建议 ≥10000；「复制效果」类问题还要注意效果归属（复制方≠被复制卡）。
