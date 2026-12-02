@@ -420,6 +420,12 @@ async function sendChat() {
             const it = ev.iterations ? ` · 迭代${ev.iterations}轮` : "";
             traceEl.innerHTML = `${chips}${it} ${ev.retrieved_total!=null ? "素材"+ev.retrieved_total+"条" : ""}`;
           }
+          // 最终 trace 带累计 llm_usage：覆盖"最后一轮"的单次 usage，展示整问累计
+          if (ev.llm_usage && ev.llm_usage.total) {
+            const u = ev.llm_usage;
+            usageEl.textContent = `累计 prompt ${u.prompt} + completion ${u.completion} = ${u.total}`
+              + (ev.iterations ? `（共 ${ev.iterations} 轮调用）` : "");
+          }
         } else if (ev.type === "reasoning") {
           reasonAcc += ev.text; rBody.textContent = reasonAcc;
           if (!rDetails.open) rDetails.querySelector("summary").classList.add("thinking-dot");
