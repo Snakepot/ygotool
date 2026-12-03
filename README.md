@@ -1,5 +1,8 @@
 # ygotool
 
+[![tests](https://github.com/Snakepot/ygotool/actions/workflows/tests.yml/badge.svg)](https://github.com/Snakepot/ygotool/actions/workflows/tests.yml)
+
+
 基于 [ygocdb.com](https://ygocdb.com)  API 的本地卡牌工具 + 游戏王卡牌 Agent。
 做这个主要是因为无字段的各种妙妙工具找起来不太方便以及一般的查询方式只能做到单纯地匹配
 该项目主要作为一个**学习型项目**：学习 RAG 切分 / Few-shot / Temperature / Token 控制 / 微调数据导出
@@ -13,6 +16,8 @@
 - **RAG 层**：三种切分器（整卡/按效果①②/FAQ Q-A）、可切换 embedder（零依赖 TF-IDF / OpenAI 兼容 / 本地）、向量检索。
 - **Agent**：三任务（自然语言查卡 / 裁定问答 / 卡组构筑）；真模型走 ReAct 多轮原生 tool-calling，
   mock 走确定性管线兜底（零 Key 可跑）；11 个工具控制幻觉，Token 预算管理。
+- **Toy lite（`/toy`）**：零 token 独立小工具页（无 LLM 依赖）——卡名/系列/条件筛选、动作检索（cost/效果/触发过滤）、
+  禁限三表速查；可 iframe 嵌入或录屏演示。定位为确定性工具，**不含 RAG/LLM**；AI 能力见主站 Agent 与评测部分。
 
 ## 安装
 
