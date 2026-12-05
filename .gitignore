@@ -35,6 +35,7 @@ docs/agent-concepts-review.md
 web/static/toy.html
 web/static/toy.js
 web/static/toy.css
+web/local_toy.py
 
 # ---- 系统 ----
 .DS_Store

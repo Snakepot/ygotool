@@ -80,6 +80,15 @@ def index():
     return FileResponse(STATIC_DIR / "index.html")
 
 
+# Toy lite 演示页：仅本地（web/local_toy.py 已 .gitignore 不入库）。
+# 仓库检出无该文件时静默跳过，不影响线上。
+try:
+    from web.local_toy import register_toy
+    register_toy(app, STATIC_DIR)
+except ImportError:
+    pass
+
+
 @app.get("/favicon.ico")
 def favicon():
     # 简单 SVG 卡牌图标，消掉 404
