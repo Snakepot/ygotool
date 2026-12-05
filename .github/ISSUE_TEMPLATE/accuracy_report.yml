@@ -1,0 +1,80 @@
+name: 裁定错误
+description: 卡牌/裁定问答结论不对，或检索漏卡 / 误召
+title: "[裁定] "
+labels: ["accuracy", "needs-verification"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        裁定反馈会用于回归判例（可能进入 `agent/data/cases.jsonl`，可注明来源、可匿名）。
+        请尽量附**官方依据**（官方 FAQ 链接 / 规则书条款 / 旧判例），否则难以核对。
+        请勿粘贴 API Key、`.env` 或本机绝对路径。
+
+  - type: textarea
+    id: question
+    attributes:
+      label: 问题原文
+      placeholder: 青眼白龙能被死者苏生特殊召唤吗？
+    validations:
+      required: true
+
+  - type: dropdown
+    id: task
+    attributes:
+      label: 任务类型
+      options:
+        - ruling（裁定问答）
+        - search（查卡）
+        - deck（构筑）
+        - 检索结果错误（漏卡 / 误召）
+    validations:
+      required: true
+
+  - type: dropdown
+    id: backend
+    attributes:
+      label: 使用的后端
+      options:
+        - 真模型（已配置 LLM_API_KEY）
+        - mock（未配置 Key）
+    validations:
+      required: true
+
+  - type: input
+    id: params
+    attributes:
+      label: 模型与参数
+      placeholder: "glm-5.2 / temperature=0 / few-shot=0 / thinking=on"
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结论 + 官方依据
+      placeholder: |
+        期望：不能发动（原因为……）。
+        依据：官方 FAQ（链接） / 规则书第 X 条 / 既有判例。
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际返回与 trace（请脱敏）
+      description: 贴答案原文 + 工具链/迭代/token 等关键 trace 行
+    validations:
+      required: true
+
+  - type: input
+    id: cards
+    attributes:
+      label: 相关卡牌 id（逗号分隔，可选）
+      placeholder: "89631139, 40640057"
+
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 确认
+      options:
+        - label: 我确认没有在本 Issue 中粘贴 API Key / .env / 个人路径
+          required: true
+        - label: 我同意该问题在核实后作为回归判例（可匿名）

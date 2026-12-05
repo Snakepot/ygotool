@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 先看 README（已知局限 / 配置 API / 快速开始）
+    url: https://github.com/Snakepot/ygotool#readme
+    about: 无 Key 能做什么、怎么配置 API、已知缺口都在 README 里
+  - name: 游戏王官方 FAQ（裁定依据）
+    url: https://www.db.yugioh-card.com/
+    about: 裁定以官方数据库 FAQ 为准；本工具是辅助检索工具
