@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/Snakepot/ygotool/actions/workflows/tests.yml/badge.svg)](https://github.com/Snakepot/ygotool/actions/workflows/tests.yml)
 
-**游戏王卡牌查询与裁定问答 Agent**：基于 [ygocdb.com](https://ygocdb.com) 开放数据的本地全量卡池（14,295 张）+ ReAct Agent + PSCT 结构化检索 + 可回归的评测闭环。
+**游戏王卡牌查询与裁定问答 Agent**：基于 [ygocdb.com](https://ygocdb.com) 开放数据的本地全量卡池（14,453 张）+ ReAct Agent + PSCT 结构化检索 + 可回归的评测闭环。
 
 > 个人项目，单人开发。目标不是做产品，而是把「非结构化领域文本 → 可校验结构 → 可量化验证」这条链路跑通并留下证据。
 
@@ -12,11 +12,11 @@
 
 | 维度 | 实测 |
 |---|---|
-| 卡池 | **14,295 张**（ygocdb 全量，SQLite 本地，MD5 增量同步） |
+| 卡池 | **14,453 张**（ygocdb 全量，SQLite 本地，MD5 增量同步） |
 | 工具数 | **11 个**（查卡 / 结构化检索 / 原文片段 / 系列 / 向量 / 禁限 / 发售） |
 | 检索精度 | 典型查询误召 **42 → 6 张**；代词指代漏召 **1 → 4 张** |
 | 评测 | 自建判例集 **15 条**，最近一轮 **15/15 裁定一致**；引用核查 **16/16** |
-| 回归测试 | **31 个**离线用例（`tests/`，CI 同款） |
+| 回归测试 | **33 个**离线用例（`tests/`，CI 同款） |
 | 成本 | 单次问答 4–10k token；路由轮关闭 thinking 后 completion 仅 13–200 token |
 | 稳定性 | 4 轮 + 10 次工具调用双重熔断；SSE 5s 心跳保活 |
 | 版本管理 | git 基线 v0.1.0–v0.1.6（本地 tag，未推远端） |
@@ -164,7 +164,7 @@ pip install -e ".[all]"     # 全都要
 ### 2. 同步卡池（联网一次，之后离线）
 
 ```bash
-ygotool refresh             # cards.zip（约 2.3MB）→ cache/cards.db，14,295 张，MD5 增量
+ygotool refresh             # cards.zip（约 2.3MB）→ cache/cards.db，14,453 张，MD5 增量
 ```
 
 ### 3. 建索引（可选；裁定 / 构筑依赖它）
@@ -186,7 +186,7 @@ ygotool card 89631139 --faq           # 按密码取详情 + 字段解码 + FAQ
 ygotool limits                        # 禁限卡表概览（简中 / 日文 / 英文）
 ygotool agent "青眼白龙能被死者苏生特殊召唤吗" --task ruling   # 问答（trace 可见工具链/预算/token）
 ygotool serve --port 8000             # Web 界面（需 [web]）
-python -m unittest discover -s tests -v   # 31 个离线用例
+python -m unittest discover -s tests -v   # 33 个离线用例
 python examples/01_chunking_compare.py    # 5 个学习示例（mock 下 token 真实、文本模拟）
 ```
 
@@ -198,9 +198,11 @@ python examples/01_chunking_compare.py    # 5 个学习示例（mock 下 token �
 | ✅ 可以 | ❌ 不行 |
 |---|---|
 | 卡池同步、离线查卡 / 详情 / 字段解码 | 真实 LLM 裁定问答（mock 输出是确定性管线的模拟） |
-| 禁限卡表（三语表） | 真实 LLM-as-judge 评测（`eval/run.py` 需要模型） |
+| 禁限卡表（三语表，需联网拉取） | 真实 LLM-as-judge 评测（`eval/run.py` 需要模型） |
 | 按效果 / 动作 / 原文片段 / 系列检索、条件筛选 | 跨语言向量召回（TF-IDF 兜底版只做字面匹配） |
 | TF-IDF 版 RAG 建索引与召回、单测、学习示例 | 依赖 embedding-3 的高质量 FAQ 语义召回 |
+
+> 关于 mock：它不是「假回答」——工具取数与原文片段是真的，只是综合/演绎部分是模板化的；适合离线回归与链路演示，不代表真模型质量。禁限表从 ygocdb 在线拉取（进程内缓存，网络抖动会失败）；`build-index` 小 `--n` 恰好取到无效果文本的卡时可能得到 0 chunk，换 `--n 500` 或 `--all` 即可。
 
 ---
 
@@ -216,7 +218,7 @@ agent/               llm / prompts / tools(11 个工具) / budget / agent(ReAct)
 web/                 FastAPI：REST + SSE，原生前端
 eval/                run.py（评测 harness）→ result.csv
 examples/            5 个隔离单技术点的可复现实验（结果 CSV 为本地生成物）
-tests/               31 个离线回归用例（trigger 过滤 / 片段标签 / 渲染 / 禁限 / 筛选）
+tests/               33 个离线回归用例（trigger 过滤 / 片段标签 / 渲染 / 禁限 / 筛选）
 cli.py               命令行入口
 ```
 
@@ -240,7 +242,7 @@ cli.py               命令行入口
 ## 数据与说明
 
 - 卡牌数据与 FAQ 均来自 ygocdb.com 开放 API；FAQ 为官方日文原文（混 HTML，切分前已剥离）。卡牌/FAQ 版权归 KONAMI / 官方数据库所有，本项目仅用于**学习与非商业用途**。
-- ygocdb `data.race` 编码**非标准 YGOPro**（龙族=0x2000 而非 0x80000），`codec.py` 的种族表是从全量卡池（14,295 张）反推的权威映射。
+- ygocdb `data.race` 编码**非标准 YGOPro**（龙族=0x2000 而非 0x80000），`codec.py` 的种族表是从全量卡池（14,453 张）反推的权威映射。
 - `text.types` 已是人类可读字符串（如 `[怪兽|通常] 龙/光`），`codec` 模块作教学补充。
 - 遵守站长善意：全量卡池走 MD5 增量、单卡详情带磁盘缓存、请求限流 0.3s/次。
 - 本仓库不含 `.env`、缓存与索引产物（`.gitignore` 已排除）。

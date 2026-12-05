@@ -118,7 +118,7 @@ def cmd_build_index(args, settings):
         idx.set_meta("model", settings.embed_model or "embedding-3")
     n = build_index(cards, args.chunker, emb, idx, resume=args.resume)
     print(f"已建索引: {n} 个新 chunk（{args.chunker} 切分, {scope}, backend={emb.backend}）"
-          f"→ cache/idx_main.db")
+          f"→ {settings.cache_dir / 'idx_main.db'}")
 
 
 def cmd_build_faq_index(args, settings):
@@ -153,7 +153,7 @@ def cmd_build_faq_index(args, settings):
     idx.set_meta("faq_backend", emb.backend)
     idx.set_meta("faq_model", settings.embed_model or "embedding-3")
     n = build_faq_index(cards, s, "faq", emb, idx, resume=args.resume)
-    print(f"已建 FAQ 索引: {n} 个新 chunk（backend={emb.backend}）→ cache/idx_main.db")
+    print(f"已建 FAQ 索引: {n} 个新 chunk（backend={emb.backend}）→ {settings.cache_dir / 'idx_main.db'}")
 
 
 def cmd_agent(args, settings):

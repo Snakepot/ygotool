@@ -26,6 +26,7 @@ class _TfidfBackend:
     def __init__(self):
         self.idf: dict[str, float] = {}
         self.vocab: dict[str, int] = {}
+        self._dim = 0  # fit() 前维度未知（避免 cli 建库早期读 dim 崩溃）
 
     def fit(self, docs: Iterable[str]) -> None:
         docs = list(docs)
