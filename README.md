@@ -161,6 +161,8 @@ pip install -e ".[web]"     # Web 界面（FastAPI + uvicorn）
 pip install -e ".[all]"     # 全都要
 ```
 
+> 接真模型 / 跨语言向量检索的配置见下方 **「配置 API（可选）」**；不配置也能跑通离线链路。
+
 ### 2. 同步卡池（联网一次，之后离线）
 
 ```bash
@@ -192,6 +194,68 @@ python examples/01_chunking_compare.py    # 5 个学习示例（mock 下 token �
 
 首次使用顺序：`refresh` → `build-index` →（可选）`build-faq-index` → `serve`。
 > 缺索引时裁定/构筑质量会明显变弱；无 `LLM_API_KEY` 时自动 mock 后端，可先离线跑通全链路。
+
+---
+
+### 配置 API（可选）
+
+不做任何配置时项目以 **mock 后端 + TF-IDF** 运行，离线可玩。接真模型 / 高质量向量检索需要 `.env`：
+
+```bash
+cp .env.example .env        # 放在仓库根目录（config 只读 ./ 下的 .env）
+```
+
+#### 1. LLM（OpenAI 兼容，各家换三行即可热切）
+
+| 变量 | 说明 | 示例 |
+|---|---|---|
+| `LLM_BASE_URL` | OpenAI 兼容端点（注意结尾格式，按厂商文档） | `https://api.deepseek.com/v1` |
+| `LLM_API_KEY` | 服务端密钥（**绝不入库、不进前端**） | `sk-...` |
+| `LLM_MODEL` | 模型 id（以厂商控制台为准） | `deepseek-chat` / `glm-5.2` / `kimi-k2-0905-preview` |
+
+| 厂商 | `LLM_BASE_URL` | `LLM_MODEL` 示例 |
+|---|---|---|
+| DeepSeek | `https://api.deepseek.com/v1` | `deepseek-chat` / `deepseek-reasoner` |
+| 智谱 GLM | `https://open.bigmodel.cn/api/paas/v4/` | `glm-5.2` |
+| Kimi（Moonshot） | `https://api.moonshot.cn/v1` | 以控制台模型名为准 |
+| 本地 vLLM / Ollama | `http://127.0.0.1:8000/v1` | 你部署的模型名（Key 随便填） |
+| OpenAI | `https://api.openai.com/v1` | `gpt-4o-mini` 等 |
+
+- 需要 `pip install -e ".[llm]"`（OpenAI SDK）。
+- **thinking 开关是智谱 GLM 的扩展**：代码通过 `extra_body.thinking` 传开/关；其它厂商若报 `unknown parameter: thinking`，把 Web 参数面板的「思考」关掉（或调用时传 `thinking=None`）。
+- 推理模型（`glm-5.2` / `deepseek-reasoner`）的思维链计入 completion，`DEFAULT_MAX_TOKENS` 建议 ≥8192，否则可能 content 为空；非推理模型可调小省成本。
+- 多卡裁定上下文建议 `DEFAULT_MAX_CONTEXT_TOKENS ≥ 10000`。
+
+#### 2. Embedding（RAG 检索）
+
+| 变量 | 说明 |
+|---|---|
+| `EMBED_BACKEND` | `tfidf`（默认，零依赖）/ `openai`（OpenAI 兼容 `/embeddings`，如智谱 embedding-3）/ `local`（sentence-transformers，需 `[embed]`） |
+| `EMBED_BASE_URL` / `EMBED_API_KEY` | 留空则回退 `LLM_BASE_URL` / `LLM_API_KEY`（同一家最省事） |
+| `EMBED_MODEL` | 如 `embedding-3` |
+| `EMBED_DIM` | `0`=模型默认；embedding-3 可设 `1024` 省存储 |
+| `EMBED_LOCAL_MODEL` | `local` 后端用，默认 `BAAI/bge-small-zh-v1.5` |
+
+- **换 embedding 后端 / 模型 / 维度后必须重建索引**：`ygotool build-index --all`。维度不一致的旧索引向量点积会失真（`load_retriever` 会按 `index_meta` 匹配后端，但不会替你重算旧向量）。
+- TF-IDF 的维度由词表决定（随语料变化），跨语言只做字面匹配；中文查询别指望召回日文 FAQ。
+
+#### 3. 其它
+
+| 变量 | 默认 | 说明 |
+|---|---|---|
+| `YGOCDB_BASE` | `https://ygocdb.com` | 数据源 |
+| `CACHE_DIR` | `./cache` | 卡池 / 索引 / 详情缓存目录 |
+| `DEFAULT_TEMPERATURE` | `0.2` | 评测建议 0 |
+| `DEFAULT_MAX_TOKENS` | `1024` | 推理模型建议 8192（见上） |
+| `DEFAULT_MAX_CONTEXT_TOKENS` | `6000` | 多卡裁定建议 ≥10000 |
+
+#### 4. 验证配置已生效
+
+- CLI：`ygotool agent "..." --task ruling`——**没有**「未配置 LLM_API_KEY，使用 mock 后端」的提示即为真模型。
+- Web：参数面板看「模型 / 后端」，或 `curl http://127.0.0.1:8000/api/params`；`backend` 为 `openai` 即生效，`has_index` 表示索引已建。
+- 索引：`ygotool build-index` 会打印 `backend=tfidf|openai|local`。
+
+> 安全：`.env` 已被 `.gitignore` 排除；公网部署时 Key 只放服务端环境变量（或 secrets），不要写进静态前端，也不要暴露 `/docs`。
 
 ### 没有 API Key 能做什么
 
