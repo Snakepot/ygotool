@@ -86,6 +86,38 @@ class FakeStore:
         return self._conn
 
 
+class TestActionReasonFilter(unittest.TestCase):
+    """search_by_action 的 reason 过滤：cost / effect / trigger 各自只命中对应段。"""
+
+    def setUp(self):
+        conn = sqlite3.connect(":memory:")
+        conn.row_factory = sqlite3.Row
+        conn.execute("CREATE TABLE cards(cid INT, id INT, cn_name TEXT, sc_name TEXT,"
+                     " types TEXT, desc TEXT, pdesc TEXT)")
+        conn.execute("INSERT INTO cards VALUES(1,100,'触发卡','','[怪兽]',"
+                     "'自己卡组的卡被效果送去墓地的场合才能发动。','')")
+        conn.execute("INSERT INTO cards VALUES(2,200,'cost卡','','[怪兽]',"
+                     "'从卡组把1只3星怪兽送去墓地才能发动。','')")
+        self.rt = ToolRuntime(FakeStore(conn))
+
+    def _names(self, reason):
+        modern, uncertain = self.rt.search_by_action("从卡组送去墓地", reason=reason)
+        return [c["cn_name"] for c in modern + uncertain]
+
+    def test_trigger_only(self):
+        self.assertIn("触发卡", self._names("trigger"))
+        self.assertNotIn("cost卡", self._names("trigger"))
+
+    def test_cost_only(self):
+        self.assertIn("cost卡", self._names("cost"))
+        self.assertNotIn("触发卡", self._names("cost"))
+
+    def test_none_returns_both(self):
+        names = self._names(None)
+        self.assertIn("触发卡", names)
+        self.assertIn("cost卡", names)
+
+
 class TestLimitStatus(unittest.TestCase):
     def setUp(self):
         conn = sqlite3.connect(":memory:")

@@ -564,6 +564,7 @@ class ToolRuntime:
         reason 过滤：
         - reason='cost'  只命中 cost 段（"作为cost丢弃"）
         - reason='effect' 只命中效果段（"效果处理时丢弃"）
+        - reason='trigger' 只命中触发/发动条件段（"…的场合 / …时"）
         - None 按短语自检测（短语含 cost/代价→cost；含效果处理/作为效果→effect；否则都要）
         - source='手卡·场上' 只保留同一动作单元里含该区域词的（用于"从手卡解放"这类来源限定）；
           source 留空时自动从短语里取区域词（"从卡组…"→卡组）。
@@ -578,21 +579,25 @@ class ToolRuntime:
         keys = map_phrase_to_actions(p)
         if not keys:
             return [], []
+        want_trigger = False
         if reason is None:
             want_cost = any(w in p for w in ("cost", "代价", "作为cost"))
             want_effect = any(w in p for w in ("效果处理", "作为效果", "效果时")) and not want_cost
         else:
             want_cost = reason == "cost"
             want_effect = reason == "effect"
+            want_trigger = reason == "trigger"
 
         def reason_ok(r: str) -> bool:
             if r == "opponent":
                 return True
-            if not want_cost and not want_effect:
+            if not (want_cost or want_effect or want_trigger):
                 return True
             if want_cost and r == "cost":
                 return True
             if want_effect and r == "effect":
+                return True
+            if want_trigger and r == "trigger":
                 return True
             return False
 
@@ -857,12 +862,12 @@ TOOLS = [
         "description": "按裁定动作全量找卡（用户问'有哪些/列出 cost包含X 的卡'，X是动作如 舍弃手卡/从卡组送去墓地/破坏/除外/解放/因对方离开场上/效果无效化/不能把效果发动/攻击宣言/召唤·特殊召唤/翻开/盖放）。返回名单带【cost】【effect】【trigger】段位前缀（工具按「才能发动」切分），直接采信。"
                         "动作短语不必与原文逐字一致：'解放手卡怪兽' 与 '把自己的手卡·场上1只怪兽解放才能发动' 都归为动作 解放。"
         "**必须把用户全部限定词写进 phrase**（例：从卡组将等级3怪兽送入墓地 → phrase=从卡组把3星怪兽送去墓地），省略限定词会只得到通用卡；若返回里没有「★明确限定」分组，说明 phrase 漏了限定词，补上再查。"
-                        "可按 reason 过滤：cost=只查作为发动代价的（原文'才能发动'之前）；effect=只查效果处理时的；不传 reason 时 cost 与效果段都搜（找「cost 包含X」的卡用它）。"
+                        "可按 reason 过滤：cost=只查作为发动代价的（原文'才能发动'之前）；effect=只查效果处理时的；trigger=只查触发/发动条件段（「…的场合 / …时」）；不传 reason 时 cost 与效果段都搜（找「cost 包含X」的卡用它）。"
                         "可用 source 限定来源区域（如 手卡/场上/手卡·场上/卡组/墓地）；source 留空时自动从短语解析。结果分三档：★精确（限定一致+来源一致）/◆次精确（限定一致但来源更宽，如「手卡·卡组」）/通用；精确优先。返回现代(已结构化)+未确认(90X前旧措辞)两档全量名单。",
         "parameters": {"type": "object",
                        "properties": {"phrase": {"type": "string", "description": "动作短语，如 解放手卡 / 从卡组送去墓地 / 破坏"},
-                                      "reason": {"type": "string", "enum": ["cost", "effect"],
-                                                 "description": "过滤：cost=仅发动代价段，effect=仅效果处理段；不传则都要"},
+                                      "reason": {"type": "string", "enum": ["cost", "effect", "trigger"],
+                                                 "description": "过滤：cost=仅发动代价段，effect=仅效果处理段，trigger=仅触发/发动条件段；不传则都要"},
                                       "source": {"type": "string",
                                                  "description": "来源区域限定（可选）：手卡/场上/手卡·场上/卡组/墓地/额外卡组/除外"}},
                        "required": ["phrase"]}}},

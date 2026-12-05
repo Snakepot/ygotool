@@ -21,7 +21,7 @@ ygotool/
 ├── rag/                      RAG：chunker(3 切分器)/embedder(TF-IDF|openai|local)/index(sqlite向量)/retriever
 ├── agent/                    llm(openai兼容+mock, stream, thinking开关)/prompts(persona+原则+few-shot)/budget(优先级裁剪)/tools(ToolRuntime)/agent(CardAgent)
 ├── web/server.py            FastAPI（REST + SSE 流式 chat，心跳保活；/toy 给 Toy lite）
-├── web/static/              原生 HTML/JS/CSS（无构建）；toy.html/toy.js/toy.css = Toy lite（卡牌查找/动作检索/禁限）
+├── web/static/              原生 HTML/JS/CSS（无构建）；toy.html/toy.js/toy.css = Toy lite（本地演示页，已 .gitignore 不入库）
 ├── examples/01-04           学习示例（切分/few-shot/温度/预算）
 └── cache/                    cards.zip/cards.db/idx_main.db/details 缓存
 ```
@@ -96,5 +96,5 @@ ygotool/
 - 只做 AB 层（推理参数 + 上下文工程），不做 C 层权重微调（用闭源 API）。
 - 动作/原因类细分（"因效果送入墓地"）无结构化字段，靠 FAQ+原则；身份类（种族/类型/星级）位掩码精确。
 - mock 后端不支持原生 tool-calling → mock 走确定性管线兜底；真模型走 ReAct 多轮（trace 结构一致，同为 `to_event()`）。
-- **Toy lite（`/toy`）是确定性工具**（卡牌查找/动作检索/禁限速查），**不含 RAG/LLM**（用户已裁定）；AI 能力由主站 Agent 承担，靠录屏 + README 数字展示，别把 AI 模块往 Toy 里塞。
+- **Toy lite（`/toy`）是确定性工具**（卡牌查找/动作检索/禁限速查），**不含 RAG/LLM**（用户已裁定）；**仅本地演示，已 .gitignore 不入库**。AI 能力由主站 Agent 承担，靠录屏 + README 数字展示，别把 AI 模块往 Toy 里塞。
 38. **省 token 预设上下文过小导致裁定答不全（实测）**：用户用「省 token」预设（ctx 6000、few-shot 0）问「事务回滚复制三幻魔合杀①能否特召乌利亚」，第一次答「无法确认（置信度低）」——多卡裁定需要 3 张卡原文 + FAQ，6000 上下文装不下，`fit_messages` 把最旧工具轮裁掉，模型只剩片段；同一问题用「深思」（16000）答对（结论：不能，因复制效果归属「事务回滚」而非「三幻魔」卡，不满足乌利亚「用『三幻魔』卡的效果才能特殊召唤」）。→ ① 预设：省 token ctx 6000→10000、快速 8000→12000（tooltip 同步）；② `budget.fit_messages` 裁剪顺序改为 通知 → few-shot/历史 → 最旧工具轮（证据优先于补充材料）；③ 经验：多卡裁定 ctx 建议 ≥10000；「复制效果」类问题还要注意效果归属（复制方≠被复制卡）。

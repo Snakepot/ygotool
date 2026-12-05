@@ -31,6 +31,11 @@ workspace02/
 docs/简历-项目说明.md
 docs/agent-concepts-review.md
 
+# ---- 本地演示页（Toy lite，仅本地/录制使用，不入库）----
+web/static/toy.html
+web/static/toy.js
+web/static/toy.css
+
 # ---- 系统 ----
 .DS_Store
 Thumbs.db

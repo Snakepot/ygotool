@@ -169,7 +169,7 @@ def api_action_search(q: str = Query(...), reason: str = "", source: str = ""):
     """
     from agent.tools import ToolRuntime
     rt = ToolRuntime(store)
-    rf = reason if reason in ("cost", "effect") else None
+    rf = reason if reason in ("cost", "effect", "trigger") else None
     modern, uncertain = rt.search_by_action(q, reason=rf, source=source)
     mode = "action"
     if not (modern or uncertain) and not rf:
